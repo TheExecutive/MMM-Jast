@@ -5,11 +5,11 @@ export const requiredQuoteFields = [
   'regularMarketChangePercent',
   'regularMarketPrice',
   'currency',
-  'longName',
   'regularMarketPreviousClose'
 ] as const satisfies readonly (keyof Quote)[]
 
-type RequiredQuote = Required<Pick<Quote, (typeof requiredQuoteFields)[number]>>
+// longName is fetched for display but not required: Yahoo omits it for some futures and crypto symbols.
+type RequiredQuote = Required<Pick<Quote, (typeof requiredQuoteFields)[number]>> & Pick<Quote, 'longName'>
 
 export interface RawStockResponse {
   price?: Quote | RequiredQuote
