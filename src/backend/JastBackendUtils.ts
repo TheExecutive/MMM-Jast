@@ -22,14 +22,22 @@ const JastBackendUtils = {
     // Yahoo intermittently returns a payload that fails schema validation, which fails every symbol in
     // the batch at once. Retrying after a short delay (still batched together) almost always succeeds.
     const requestWithRetry = async (symbol: string) => {
+      let validateResult = true
       for (let attempt = 0; ; attempt++) {
         try {
-          return await yahooFinance.quoteCombine(
-            symbol,
-            { fields: QUOTE_FIELDS },
-            { fetchOptions: { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) } }
-          )
+          const fetchOptions = { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }
+          return validateResult
+            ? await yahooFinance.quoteCombine(symbol, { fields: QUOTE_FIELDS }, { fetchOptions })
+            : ((await yahooFinance.quoteCombine(symbol, { fields: QUOTE_FIELDS }, { fetchOptions, validateResult: false })) as
+                | Quote
+                | undefined)
         } catch (e) {
+          // Validation failures (seen on weekends) usually concern fields we don't request; the required
+          // fields are still checked in node_helper, so accept the unvalidated payload right away.
+          if (validateResult && e instanceof Error && e.name === 'FailedYahooValidationError') {
+            validateResult = false
+            continue
+          }
           if (attempt >= MAX_RETRIES) throw e
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * (attempt + 1)))
         }
