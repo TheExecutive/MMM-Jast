@@ -27,10 +27,12 @@ const JastBackendUtils = {
         try {
           const fetchOptions = { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }
           return validateResult
-            ? await yahooFinance.quoteCombine(symbol, { fields: QUOTE_FIELDS }, { fetchOptions })
-            : ((await yahooFinance.quoteCombine(symbol, { fields: QUOTE_FIELDS }, { fetchOptions, validateResult: false })) as
-                | Quote
-                | undefined)
+            ? await yahooFinance.quoteCombine(symbol, { fields: QUOTE_FIELDS }, { fetchOptions, validateResult: true })
+            : ((await yahooFinance.quoteCombine(
+                symbol,
+                { fields: QUOTE_FIELDS },
+                { fetchOptions, validateResult: false }
+              )) as Quote | undefined)
         } catch (e) {
           // Validation failures (seen on weekends) usually concern fields we don't request; the required
           // fields are still checked in node_helper, so accept the unvalidated payload right away.
